@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Base Taking War</title>
+<meta name="description" content="Build a base, hide your money, rob your friends. A 3D multiplayer ragdoll game that runs in the browser.">
+<meta name="theme-color" content="#10262b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310262b'/%3E%3Cpath d='M6 25V13l10-7 10 7v12z' fill='%23ffc83d'/%3E%3Cpath d='M13 25v-7h6v7z' fill='%2310262b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="tl">
+    <div id="money">$0</div><div id="gain"></div>
+    <div id="hp"><i></i><span id="hpn">100</span></div>
+    <div id="stat"></div>
+    <div id="quest" hidden></div>
+  </div>
+  <div id="tr">
+    <canvas id="mini" width="240" height="240" data-a="open" data-v="map"></canvas>
+    <div id="net"><i></i></div>
+    <div id="feed" aria-live="polite"></div>
+  </div>
+  <nav id="menu">
+    <button data-a="open" data-v="shop" data-ic="shop"><span>Shop</span><kbd>P</kbd></button>
+    <button data-a="open" data-v="build" data-ic="build"><span>Build</span><kbd>B</kbd></button>
+    <button data-a="open" data-v="up" data-ic="up"><span>Upgrade</span><kbd>U</kbd></button>
+    <button data-a="open" data-v="look" data-ic="look"><span>Hats</span><kbd>O</kbd></button>
+    <button data-a="open" data-v="players" data-ic="players"><span>Players</span><kbd>Tab</kbd></button>
+    <button data-a="open" data-v="emote" data-ic="emote"><span>Emotes</span><kbd>H</kbd></button>
+    <button data-a="chat" data-ic="chat"><span>Chat</span><kbd>T</kbd></button>
+    <button data-a="open" data-v="menu" data-ic="menu"><span>Menu</span></button>
+  </nav>
+  <div id="where"></div>
+  <div id="cross"><i></i></div><div id="dirs"></div><div id="kill"></div>
+  <div id="cap" hidden><span>Capturing outpost</span><i></i></div>
+  <div id="prompt" hidden></div>
+  <div id="bb" hidden></div>
+  <div id="chatbox"><div id="chat" aria-live="polite"></div><input id="chatin" maxlength="120" placeholder="Say something" aria-label="Chat" hidden></div>
+  <div id="bottom"><div id="winfo"><b id="wname"></b><span id="ammo"></span><small id="wextra"></small></div><div id="bar"></div></div>
+  <div id="touch">
+    <div id="stick"><i id="nub"></i></div>
+    <button id="tFire" data-ic="fire" aria-label="Attack"></button><button id="tAlt" data-ic="alt" aria-label="Second attack"></button>
+    <button id="tJump" data-ic="jump" aria-label="Jump"></button><button id="tKick" data-ic="kick" aria-label="Kick"></button><button id="tGrab" data-ic="grab" aria-label="Grab"></button>
+    <button id="tSneak" data-ic="sneak" aria-label="Sneak"></button><button id="tRoll" data-ic="roll" aria-label="Roll"></button><button id="tRel" data-ic="rel" aria-label="Reload"></button>
+    <button id="tUse" hidden><span>Use</span></button>
+  </div>
+</div>
+<div id="pops"></div>
+<div id="banner"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="tps"></div>
+<div id="dead" hidden></div>
+<button id="click" hidden>Click to keep playing</button>
+<div id="flash"></div>
+<section id="panel" hidden><header id="phead"></header><div id="pbody"></div><footer id="pfoot"></footer></section>
+<div id="wheel" hidden></div>
+
+<main id="start">
+  <h1>Base<br>Taking<br>War</h1>
+  <p>Build a base, hide your money, rob your friends.</p>
+  <div id="form" hidden>
+    <label>Name <input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <div class="cols" id="scol" role="group" aria-label="Your colour"></div>
+    <button id="play" class="go">Play</button>
+  </div>
+  <p id="load">Building the world…</p>
+</main>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/render.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actor.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
