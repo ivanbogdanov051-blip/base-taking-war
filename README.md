@@ -28,8 +28,8 @@ To play with friends on other devices, put this whole folder on any static web h
 
 | Key | Action |
 | --- | --- |
-| WASD, Shift, Space | walk, sprint, jump |
-| C, Z | sneak (slide while sprinting), crawl |
+| WASD, Space | run, jump |
+| C, Z | sneak (slides while running), crawl |
 | Q, F | roll, kick |
 | G (hold) | grab someone, let go to throw |
 | Left, right click, X | first, second, third attack |
