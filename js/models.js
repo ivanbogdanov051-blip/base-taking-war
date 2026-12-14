@@ -57,24 +57,24 @@
     });
     const t = new THREE.DataArrayTexture(D, size, size, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = G.touch ? 2 : 6; t.needsUpdate = true; return t;
   };
-  M.U = { uTex: { value: null }, uT: { value: 0 }, uMask: { value: null } };
+  M.U = { uTex: { value: null }, uT: { value: 0 }, uMask: { value: null }, uWet: { value: 0 }, uWind: { value: .3 }, uCover: { value: 0 }, uFlash: { value: 0 } };
   M.TRI = `uniform sampler2DArray uTex; varying vec3 vWP; varying vec3 vWN;
     vec4 triS(float layer, float sc, out vec3 T, out vec3 B){ vec3 a = abs(vWN); vec2 uv; if(a.y>=a.x&&a.y>=a.z){uv=vWP.xz;T=vec3(1,0,0);B=vec3(0,0,1);} else if(a.x>a.z){uv=vWP.zy;T=vec3(0,0,1);B=vec3(0,1,0);} else {uv=vWP.xy;T=vec3(1,0,0);B=vec3(0,1,0);} return texture(uTex, vec3(uv*sc, layer)); }\n`;
   M.structMat = (o = {}) => {
     const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 1, metalness: 0 }, o));
     m.onBeforeCompile = s => {
-      s.uniforms.uTex = M.U.uTex;
+      s.uniforms.uTex = M.U.uTex; s.uniforms.uWet = M.U.uWet;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 iC; attribute vec4 iM; attribute float iD; varying vec3 vC; varying vec4 vM; varying float vD; varying vec3 vWP; varying vec3 vWN;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vC=iC; vM=iM; vD=iD; vec4 wp0 = vec4(transformed,1.); vec3 wn0 = objectNormal;
         #ifdef USE_INSTANCING
         wp0 = instanceMatrix*wp0; wn0 = mat3(instanceMatrix)*wn0;
         #endif
         vWP = (modelMatrix*wp0).xyz; vWN = normalize(mat3(modelMatrix)*wn0);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying float vD;\n' + M.TRI)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying float vD; uniform float uWet;\n' + M.TRI)
         .replace('#include <color_fragment>', `vec3 tT,tB; vec4 tx = triS(floor(vM.x+.5), .25, tT, tB); diffuseColor.rgb = vC * (.25 + tx.r*1.65);
           float macro = texture(uTex, vec3((vWP.xz+vWP.yy)*.031, 0.)).r; diffuseColor.rgb *= .75+macro*.5;
           if(vD>.02){ float c = texture(uTex, vec3((abs(vWN.y)>.5?vWP.xz:vec2(vWP.x+vWP.z,vWP.y))*.42, 19.)).r; float n = texture(uTex, vec3(vWP.xy*.17+vWP.z*.1, 16.)).r; float k = smoothstep(.6-vD*.14,.64,c+n*.12*vD); diffuseColor.rgb *= 1.-.8*k*vD; diffuseColor.rgb *= 1.-vD*.35*smoothstep(.35,.6,n); }`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vM.y*(.55+tx.a*.9),.06,1.);')
+        .replace('#include <roughnessmap_fragment>', 'float wt = uWet*smoothstep(-.2,.9,vWN.y)*step(.0,vWP.y); diffuseColor.rgb *= 1.-.35*wt; float roughnessFactor = clamp(vM.y*(.55+tx.a*.9)*(1.-.65*wt),.06,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vM.z;')
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(normalize(vWN + (tT*(tx.g-.5)+tB*(tx.b-.5))*1.5),0.)).xyz);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb*vM.w;');

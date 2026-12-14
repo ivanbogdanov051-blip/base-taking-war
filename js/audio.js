@@ -1,7 +1,7 @@
 'use strict';
 // Every sound is synthesised, so there is nothing to download.
 (() => {
-  let ac, master, noise, amb, budget = 0;
+  let ac, master, noise, amb, rainG, budget = 0;
   const S = G.snd = { vol: G.store.get('vol', .7) };
   S.unlock = () => {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -12,7 +12,9 @@
     // ambience: slow wind
     const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320; amb = ac.createGain(); amb.gain.value = .035;
     const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = .09; lg.gain.value = 130; l.connect(lg); lg.connect(f.frequency); l.start(); n.connect(f); f.connect(amb); amb.connect(master); n.start();
+    const r = ac.createBufferSource(), h = ac.createBiquadFilter(), lo = ac.createBiquadFilter(); r.buffer = noise; r.loop = true; r.playbackRate.value = .83; h.type = 'highpass'; h.frequency.value = 900; lo.type = 'lowpass'; lo.frequency.value = 5200; rainG = ac.createGain(); rainG.gain.value = 0; r.connect(h); h.connect(lo); lo.connect(rainG); rainG.connect(master); r.start();
   };
+  S.weather = (rain, wind) => { if (!ac) return; rainG.gain.value = rain * .075; amb.gain.value = .02 + wind * .045; };
   S.setVol = v => { S.vol = v; G.store.set('vol', v); if (master) master.gain.value = v; };
   const out = (v, pan, t, a, dur) => {
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -30,6 +32,7 @@
     quiet: c => { nz(c, 'bandpass', 1800, 900, .07, .18); tone(c, 'sine', 500, 200, .05, .08); },
     launch: c => { nz(c, 'bandpass', 500, 1600, .45, .6, 0, .03); tone(c, 'triangle', 130, 60, .2, .5); },
     boom: c => { nz(c, 'lowpass', 1500, 50, 1.1, 1.3); tone(c, 'sine', 95, 26, .75, 1.2); nz(c, 'bandpass', 900, 200, .5, .35, .08); },
+    thunder: c => { nz(c, 'lowpass', 420, 45, 3.6, 1.5, 0, .06); nz(c, 'lowpass', 900, 60, 1.2, .8, .12, .02); tone(c, 'sine', 58, 24, 2.6, .9, .1, .1); nz(c, 'lowpass', 260, 40, 3, .9, .9, .5); },
     bigboom: c => { nz(c, 'lowpass', 1100, 34, 2.8, 1.8); tone(c, 'sine', 70, 20, 2, 1.6); nz(c, 'lowpass', 500, 60, 2.6, .8, .25, .2); },
     laser: c => { tone(c, 'sawtooth', 1400, 320, .12, .16); tone(c, 'sine', 2100, 600, .1, .16); },
     beam: c => { tone(c, 'sawtooth', 220, 230, .12, .1); tone(c, 'sine', 880, 900, .12, .07); },

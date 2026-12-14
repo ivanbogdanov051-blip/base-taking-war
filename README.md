@@ -34,7 +34,7 @@ To play with friends on other devices, put this whole folder on any static web h
 | G (hold) | grab someone, let go to throw |
 | Left, right click, X | first, second, third attack |
 | E, R | use or rob, reload or turn a building |
-| B, P, U, O | build, shop, upgrades, hats |
+| B, P, U, O | build, shop, upgrades, looks and hats |
 | M, Tab, T, H | map, players, chat, emotes |
 | V, K, L | camera, go limp, drop 10% of your cash |
 
@@ -42,6 +42,8 @@ Phones and tablets get on-screen controls.
 
 ## Files
 
-`js/catalog.js` holds every weapon, material, trap, house, upgrade and hat, so that is the place to change prices and add things. The character is in `js/actor.js`, the look of the world in `js/render.js` and `js/fx.js`, and the multiplayer part in `js/net.js` and `js/game.js`.
+`js/catalog.js` holds every weapon, material, trap, house, upgrade and hat, so that is the place to change prices and add things. The character is in `js/actor.js`, the look of the world in `js/render.js` and `js/fx.js`, and the multiplayer part in `js/net.js` and `js/game.js`. Weather is in `js/weather.js`.
+
+`js/body.js` is the finished character shape and is generated. To change the body or hair, edit `tools/make-body.mjs` and run `node tools/make-body.mjs`.
 
 One player's browser runs the world for the others. When that player leaves, another one takes over after about ten seconds. There is no server checking for cheats.
