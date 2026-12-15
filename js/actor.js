@@ -11,6 +11,7 @@
     { p: 1, j: [SX, SY, -.01], o: [0, -.2, 0] }, { p: 3, j: [0, -.225, 0], o: [0, -.18, 0] }, { p: 1, j: [-SX, SY, -.01], o: [0, -.2, 0] }, { p: 5, j: [0, -.225, 0], o: [0, -.18, 0] },
     { p: 0, j: [HX, HY, 0], o: [0, -.3, 0] }, { p: 7, j: [0, -.3, 0], o: [0, -.295, 0] }, { p: 0, j: [-HX, HY, 0], o: [0, -.3, 0] }, { p: 9, j: [0, -.3, 0], o: [0, -.295, 0] }
   ].map(p => ({ ...p, jv: V(...(p.j || [0, 0, 0])), ov: V(...(p.o || [0, 0, 0])) }));
+  const SXB = .44, HXB = .15, PB = PARTS.map((p, i) => i === 3 || i === 5 ? { ...p, jv: V(i === 3 ? SXB : -SXB, SY, -.01) } : i === 7 || i === 9 ? { ...p, jv: V(i === 7 ? HXB : -HXB, HY, 0) } : p);
   const TALL = [2.48, 1.5, .62], RUN = 12; // heights standing, sneaking, crawling; running speed in metres per second
   const MAXA = 40, m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler(), a1 = V(), a2 = V(), a3 = V(), bx = V(), by = V(), bz = V(), col = new THREE.Color(), dark = new THREE.Color(), tmp = new THREE.Color(), b1 = V(), b2 = V(), b3 = V(), b4 = V(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), q5 = new THREE.Quaternion(), XA = V(1, 0, 0), YA = V(0, 1, 0), ZA = V(0, 0, 1), qz = a => new THREE.Quaternion().setFromAxisAngle(ZA, a);
   const ICE = new THREE.Color(0xa8e4ff), CHAR = new THREE.Color(0x3a2a20), TOX = new THREE.Color(0x8fd63a);
@@ -33,18 +34,18 @@
     vec4 bt(float i){ return texelFetch(uB, ivec2(int(i+.5), int(iRow+.5)), 0); }
     vec3 rq(vec4 q, vec3 v){ return v + 2.*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
     void bones(){ vec4 r0=bt(aB.x*2.), d0=bt(aB.x*2.+1.), r1=bt(aB.y*2.), d1=bt(aB.y*2.+1.); float w=aB.z/255.; if(dot(r0,r1)<0.){ r1=-r1; d1=-d1; } gR=mix(r0,r1,w); gD=mix(d0,d1,w); float l=length(gR); gR/=l; gD/=l; }
-    vec3 lid(vec3 p, float pos){ if(aK.x<7.5) return p; float a=bt(${BONES * 2 + 3}.).x*(aK.z>.5?.62:-.2), c=cos(a), s=sin(a); vec3 o=vec3(p.x, ${B.eye[1]}, ${B.eye[2]})*pos, q=p-o; return vec3(p.x, q.y*c-q.z*s+o.y, q.y*s+q.z*c+o.z); }
+    vec3 lid(vec3 p, float pos){ float k=bt(${BONES * 2 + 3}.).x; vec3 r=p; if(aK.x>10.5) r.y=mix(p.y, ${EYB}*pos, k*.85); else if(aK.x>7.5&&aK.x<8.5){ float a=k*(aK.z>.5?.62:-.2), c=cos(a), s=sin(a); vec3 o=vec3(p.x, ${B.eye[1]}, ${B.eye[2]})*pos, q=p-o; r=vec3(p.x, q.y*c-q.z*s+o.y, q.y*s+q.z*c+o.z); } return r; }
     vec3 skin(vec3 p){ bones(); p=lid(p,1.); return rq(gR,p) + 2.*(gR.w*gD.xyz - gD.w*gR.xyz + cross(gR.xyz,gD.xyz)); }`;
   const skinMat = (m, lit) => { m.onBeforeCompile = s => {
     const B = G.BODY; s.uniforms.uB = { value: tex }; s.uniforms.uTex = M.U.uTex; s.uniforms.uWet = M.U.uWet;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT(B) + (lit ? '\nvarying vec3 vC; varying vec3 vP; varying vec4 vK; varying vec4 vA; varying vec3 vI; varying vec3 vTr; varying float vHid;' : ''))
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT(B) + (lit ? '\nvarying vec3 vC; varying vec3 vP; varying vec4 vK; varying vec4 vA; varying vec3 vI; varying vec3 vTr; varying float vHid; varying float vBl;' : ''))
       .replace('#include <begin_vertex>', 'vec3 transformed = skin(position);' + (lit ? `
         vP = position; float rg = floor(aK.x+.5), base = ${BONES * 2}.; vec3 cS = bt(base).rgb, cJ = bt(base+1.).rgb, cH = bt(base+2.).rgb; vec4 st = bt(base+3.), fxc = bt(base+4.); vI = bt(base+5.).rgb; float tn = aK.z/255.;
-        vC = rg<.5 ? mix(cS, cS*vec3(.8,.42,.4), tn) : rg<1.5 ? cJ : rg<2.5 ? cJ*.62 : rg<3.5 ? vec3(.052,.058,.07) : rg<4.5 ? mix(vec3(.03), cJ, .28) : rg<5.5 ? vec3(.74,.73,.7) : rg<6.5 ? cH : rg<7.5 ? vec3(.82,.8,.77) : cS*mix(1.,.82,step(.5,1.-aK.y/200.));
-        vK = vec4(rg<.5||rg>7.5?1.:0., rg>.5&&rg<3.5?1.:0., abs(rg-6.)<.5?1.:0., abs(rg-7.)<.5?1.:0.); vA = vec4(aK.y/255., rg>1.5&&rg<2.5?1.:0., rg>2.5&&rg<3.5?1.:0., rg>.5&&rg<1.5?1.:0.); vTr = fxc.rgb*fxc.a; vHid = st.y>.5 ? (aB.x<2.5&&aB.x>.5 ? 1. : 0.) : st.z>.5 ? 1.-vK.w : 0.;` : ''));
+        vC = rg<.5 ? mix(cS, cS*vec3(.8,.42,.4), tn) : rg<1.5 ? cJ : rg<2.5 ? cJ*.62 : rg<3.5 ? vec3(.052,.058,.07) : rg<4.5 ? mix(vec3(.03), cJ, .28) : rg<5.5 ? vec3(.74,.73,.7) : rg<6.5 ? cH : rg<7.5 ? vec3(.82,.8,.77) : rg<8.5 ? cS*mix(1.,.82,step(.5,1.-aK.y/200.)) : rg<9.5 ? cJ : rg<10.5 ? cJ*.74 : vec3(.016,.018,.022); vBl = rg>8.5 ? rg-8. : 0.;
+        vK = vec4(rg<.5||abs(rg-8.)<.5?1.:0., rg>.5&&rg<3.5?1.:0., abs(rg-6.)<.5?1.:0., abs(rg-7.)<.5?1.:0.); vA = vec4(aK.y/255., rg>1.5&&rg<2.5?1.:0., rg>2.5&&rg<3.5?1.:0., rg>.5&&rg<1.5?1.:0.); vTr = fxc.rgb*fxc.a; vHid = st.y>.5 ? (aB.x<2.5&&aB.x>.5 ? 1. : 0.) : st.z>.5 ? 1.-vK.w : 0.;` : ''));
     if (lit) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'bones(); vec3 objectNormal = rq(gR, lid(normal,0.));');
     if (lit) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2DArray uTex; uniform float uWet; varying vec3 vC; varying vec3 vP; varying vec4 vK; varying vec4 vA; varying vec3 vI; varying vec3 vTr; varying float vHid; vec4 tx2; float gBump;
+        uniform sampler2DArray uTex; uniform float uWet; varying vec3 vC; varying vec3 vP; varying vec4 vK; varying vec4 vA; varying vec3 vI; varying vec3 vTr; varying float vHid; varying float vBl; vec4 tx2; float gBump;
         vec4 tri(vec3 p, vec3 n, float l){ n=abs(n); n/=n.x+n.y+n.z; return texture(uTex,vec3(p.zy,l))*n.x+texture(uTex,vec3(p.xz,l))*n.y+texture(uTex,vec3(p.xy,l))*n.z; }`)
       .replace('#include <color_fragment>', `if(vHid>.5) discard; vec3 c = vC; float ax = abs(vP.x); vec3 nn = normalize(cross(dFdx(vP),dFdy(vP))+1e-9); float big = tri(vP*.9,nn,0.).r, ao = vA.x; tx2 = vec4(.5); gBump = 0.;
         if(vK.y>.5){ tx2 = tri(vP*5.,nn,${M.layer('fabric')}.); c *= .62+tx2.r*.5+(big-.5)*.7; vec2 arm = vec2(ax-${B.sh[0].toFixed(4)}, vP.y-${B.sh[1].toFixed(4)}); float al = arm.x*${Math.sin(B.arm).toFixed(5)}-arm.y*${Math.cos(B.arm).toFixed(5)}, ac = arm.x*${Math.cos(B.arm).toFixed(5)}+arm.y*${Math.sin(B.arm).toFixed(5)};
@@ -56,19 +57,19 @@
         if(vK.x>.5){ c *= .93+(big-.45)*.5; float beard = 0.; c *= mix(vec3(1.),vec3(.9,.94,1.),beard); }
         if(vK.z>.5){ float a = atan(vP.x,vP.z+.03); float h = texture(uTex,vec3(a*1.3+vP.y*.12,vP.y*.35,0.)).r, h2 = texture(uTex,vec3(a*4.1,vP.y*.8,0.)).r; gBump = (h2-.5)*2.; c *= .35+h*.75+h2*.75; }
         if(vK.w>.5){ vec3 d = normalize(vP-vec3(sign(vP.x)*${B.eye[0].toFixed(4)},${B.eye[1].toFixed(4)},${B.eye[2].toFixed(4)})); float r = length(d.xy); if(d.z>0.){ c = mix(c, vI*(.55+1.1*smoothstep(.18,.5,r))*(.8+.4*fract(sin(floor(atan(d.y,d.x)*9.)*7.1)*9.)), smoothstep(.54,.5,r)); c = mix(c, vec3(.015), smoothstep(.55,.5,r)*smoothstep(.44,.5,r)*.8); c = mix(c, vec3(.006), smoothstep(.24,.2,r)); } ao *= .55+.45*smoothstep(.012,-.006,vP.y-${B.eye[1].toFixed(4)}); }
-        if(vK.y>.5) c *= 1.-.38*uWet; diffuseColor.rgb = c*mix(.32,1.,ao);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vK.w>.5 ? .06 : vK.z>.5 ? .48 : vK.x>.5 ? .52-.24*uWet : vK.y>.5 ? .93-.38*uWet : .6;')
+        if(vBl>.5&&vBl<2.5){ c *= .95+(big-.5)*.18; c *= 1.-.22*uWet; } if(vK.y>.5) c *= 1.-.38*uWet; diffuseColor.rgb = c*mix(.32,1.,ao);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBl>2.5 ? .1 : vBl>.5 ? .46-.26*uWet : vK.w>.5 ? .06 : vK.z>.5 ? .48 : vK.x>.5 ? .52-.24*uWet : vK.y>.5 ? .93-.38*uWet : .6;')
       .replace('#include <normal_fragment_maps>', 'if(vK.y>.5||vK.z>.5){ vec3 t = normalize(cross(normal, vec3(0.,1.,.02))); normal = normalize(normal + t*((tx2.g-.5)*.5+gBump*.16)); }')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vTr; if(vK.x>.5) totalEmissiveRadiance += diffuseColor.rgb*vec3(.07,.016,.008);');
   }; m.customProgramCacheKey = () => 'body' + lit; return m; };
   const B = G.BODY, bindQ = [], bindP = [], invQ = []; { const a = B.arm, l = B.leg, P = (b, p, z) => { bindP[b] = V(...p); bindQ[b] = qz(z); invQ[b] = qz(-z); }, m = p => [-p[0], p[1], p[2]], along = (o, z, d) => [o[0] + Math.sin(z) * d, o[1] - Math.cos(z) * d, o[2]];
     P(0, [0, 1.38, 0], 0); P(1, [0, 1.8, 0], 0); P(2, [0, 2.335, .01], 0); P(3, B.sh, a); P(4, B.el, a); P(5, m(B.sh), -a); P(6, m(B.el), -a); P(7, B.hip, l); P(8, B.kn, l); P(9, m(B.hip), -l); P(10, m(B.kn), -l); P(11, B.wr, a); P(12, m(B.wr), -a); P(13, B.an, 0); P(14, m(B.an), 0); const k = along(B.wr, a, B.palm[0]), k2 = along(B.wr, a, B.palm[1]); P(15, k, a); P(16, k2, a); P(17, m(k), -a); P(18, m(k2), -a); }
-  const putBone = (o, b, p, q) => { q4.copy(q).multiply(invQ[b]); b4.copy(bindP[b]).applyQuaternion(q4).negate().add(p); const i = o + b * 8, { x, y, z, w } = q4; D[i] = x; D[i + 1] = y; D[i + 2] = z; D[i + 3] = w; D[i + 4] = .5 * (b4.x * w + b4.y * z - b4.z * y); D[i + 5] = .5 * (b4.y * w + b4.z * x - b4.x * z); D[i + 6] = .5 * (b4.z * w + b4.x * y - b4.y * x); D[i + 7] = -.5 * (b4.x * x + b4.y * y + b4.z * z); };
+  let BLK = 0; const putBone = (o, b, p, q) => { if (BLK) { q4.copy(q); b4.copy(p); } else { q4.copy(q).multiply(invQ[b]); b4.copy(bindP[b]).applyQuaternion(q4).negate().add(p); } const i = o + b * 8, { x, y, z, w } = q4; D[i] = x; D[i + 1] = y; D[i + 2] = z; D[i + 3] = w; D[i + 4] = .5 * (b4.x * w + b4.y * z - b4.z * y); D[i + 5] = .5 * (b4.y * w + b4.z * x - b4.x * z); D[i + 6] = .5 * (b4.z * w + b4.x * y - b4.y * x); D[i + 7] = -.5 * (b4.x * x + b4.y * y + b4.z * z); };
   const putCol = (o, k, c, a = 0) => { const i = o + (BONES * 2 + k) * 4; D[i] = c.r; D[i + 1] = c.g; D[i + 2] = c.b; D[i + 3] = a; };
   const DOWN = { hand: V(0, -FA, 0), k1: V(0, -B.palm[0], 0), k2: V(0, B.palm[0] - B.palm[1], 0), ank: V(0, -SN, 0) };
   // row of the texture, part positions and turns, grip 0..1 of both hands, pitch of both feet (null: in line with the leg)
-  const putBody = (row, wp, wq, grip, feet, yawQ, f, color, blink, flags, tint, hands) => {
-    const o = row * WID * 4, J = [.2, .18, .3, .295]; for (let b = 0; b < 3; b++) putBone(o, b, wp[b], wq[b]);
+  const putBody = (row, wp, wq, grip, feet, yawQ, f, color, blink, flags, tint, hands, blk) => {
+    BLK = blk ? 1 : 0; const o = row * WID * 4, J = [.2, .18, .3, .295]; for (let b = 0; b < 3; b++) putBone(o, b, wp[b], wq[b]);
     for (let b = 3; b < 11; b++) putBone(o, b, b1.set(0, J[b < 7 ? (b + 1) % 2 : 2 + (b + 1) % 2], 0).applyQuaternion(wq[b]).add(wp[b]), wq[b]);
     for (let s = 0; s < 2; s++) {
       const h = s ? 6 : 4, sg = s ? 1 : -1, hq = hands?.[s] || wq[h]; b1.set(0, -.18, 0).applyQuaternion(wq[h]).add(wp[h]); putBone(o, 11 + s, b1, hq); b1.add(b2.copy(DOWN.k1).applyQuaternion(hq)); q5.setFromAxisAngle(ZA, sg * lerp(.3, 1.45, grip[s])); q3.copy(hq).multiply(q5); putBone(o, 15 + s * 2, b1, q3); b1.add(b2.copy(DOWN.k2).applyQuaternion(q3)); q5.setFromAxisAngle(ZA, sg * lerp(.4, 1.6, grip[s])); q3.multiply(q5); putBone(o, 16 + s * 2, b1, q3);
@@ -82,25 +83,37 @@
     tex = new THREE.DataTexture(D, WID, ROWS, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; mat = skinMat(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), true); dep = skinMat(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), false);
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tP, 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(tC, 4).setUsage(THREE.DynamicDrawUsage)); tMesh = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); tMesh.frustumCulled = false; tMesh.renderOrder = 8; G.R.scene.add(tMesh);
     for (const q of ['hi', 'lo']) for (const k in B[q]) { const g = unpackGeo(B[q][k]), r = new THREE.InstancedBufferAttribute(new Float32Array(MAXA), 1); r.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iRow', r); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = dep; m.visible = false; G.R.scene.add(m); lay.push({ q, k, m, g, r, n: 0 }); B[q][k] = null; }
+    { const g = blockGeo(), r = new THREE.InstancedBufferAttribute(new Float32Array(MAXA), 1); r.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iRow', r); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = dep; m.visible = false; G.R.scene.add(m); lay.push({ q: 'hi', k: 'block', m, g, r, n: 0 }); }
+  };
+  const BOX = [[0, [.56, .3, .36], [0, -.03, 0], 9, .06], [1, [.62, .68, .38], [0, 0, 0], 9, .06], [2, [.52, .52, .52], [0, .05, 0], 9, .065],
+    [3, [.26, .52, .28], [0, -.18, 0], 9, .05], [5, [.26, .52, .28], [0, -.18, 0], 9, .05], [4, [.24, .38, .26], [0, -.17, 0], 9, .045], [6, [.24, .38, .26], [0, -.17, 0], 9, .045], [11, [.25, .19, .27], [0, -.09, 0], 10, .05], [12, [.25, .19, .27], [0, -.09, 0], 10, .05],
+    [7, [.29, .66, .32], [0, -.27, 0], 9, .05], [9, [.29, .66, .32], [0, -.27, 0], 9, .05], [8, [.28, .56, .3], [0, -.28, 0], 9, .045], [10, [.28, .56, .3], [0, -.28, 0], 9, .045], [13, [.3, .17, .38], [0, -.03, .06], 10, .05], [14, [.3, .17, .38], [0, -.03, .06], 10, .05],
+    [2, [.1, .15, .03], [.123, .095, .262], 11, .013], [2, [.1, .15, .03], [-.123, .095, .262], 11, .013]], EYB = .095;
+  const blockGeo = () => {
+    const P = [], N = [], Bn = [], K = [], I = [];
+    for (const [b, sz, c, k, r] of BOX) { const g = M.softBox(...sz, r), p = g.attributes.position, n = g.attributes.normal, o = P.length / 3;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i) / sz[1] + .5; P.push(p.getX(i) + c[0], p.getY(i) + c[1], p.getZ(i) + c[2]); N.push(...[n.getX(i), n.getY(i), n.getZ(i)].map(v => Math.round(v * 127))); Bn.push(b, b, 0); K.push(k, k === 11 || b === 2 ? 255 : Math.round(255 * (.78 + .22 * y)), 0); }
+      for (const i of g.index.array) I.push(i + o); g.dispose(); }
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(N), 3, true)); g.setAttribute('aB', new THREE.BufferAttribute(new Uint8Array(Bn), 3)); g.setAttribute('aK', new THREE.BufferAttribute(new Uint8Array(K), 3)); g.setIndex(I); return g;
   };
   const addRow = (q, k, row) => { const l = lay.find(l => l.q === q && l.k === k); if (l) l.r.array[l.n++] = row; };
 
   // ---------- geometry of held things and clothes, shared between everybody who uses the same one ----------
   const gc = new Map(); const cached = (k, f) => { let g = gc.get(k); if (!g) { if (gc.size > 160) { const o = gc.keys().next().value; gc.get(o).dispose(); gc.delete(o); } gc.set(k, g = f()); } else { gc.delete(k); gc.set(k, g); } return g; };
   A.weaponGeo = w => cached('w' + w.id, () => M.build(w.arch.parts, w.color, w.glow));
-  A.hatGeo = (k, c) => cached('h' + k + c, () => M.build(G.HATS[k].parts, c));
+  A.hatGeo = (k, c, b) => (b &&= !!G.HATS[k].bparts, cached('h' + k + c + (b ? 'b' : ''), () => M.build(b ? G.HATS[k].bparts : G.HATS[k].parts, c)));
 
   // ---------- ragdoll: 15 joints joined by sticks ----------
-  const REST = [[0, 2.335, .01], [0, 1.8, 0], [0, 1.38, 0], [SX, 1.645, 0], [SX, 1.265, .02], [-SX, 1.645, 0], [-SX, 1.265, .02], [HX, .705, .01], [HX, .105, 0], [-HX, .705, .01], [-HX, .105, 0], [SX, 2.07, 0], [-SX, 2.07, 0], [HX, 1.305, 0], [-HX, 1.305, 0]];
+  const RIG = [[SX, HX], [SXB, HXB]].map(([SX, HX]) => { const REST = [[0, 2.335, .01], [0, 1.8, 0], [0, 1.38, 0], [SX, 1.645, 0], [SX, 1.265, .02], [-SX, 1.645, 0], [-SX, 1.265, .02], [HX, .705, .01], [HX, .105, 0], [-HX, .705, .01], [-HX, .105, 0], [SX, 2.07, 0], [-SX, 2.07, 0], [HX, 1.305, 0], [-HX, 1.305, 0]];
   const CONS = [[1, 0], [11, 3], [3, 4], [12, 5], [5, 6], [13, 7], [7, 8], [14, 9], [9, 10], [1, 11], [1, 12], [11, 12], [2, 13], [2, 14], [13, 14], [1, 2], [11, 13], [12, 14], [11, 14], [12, 13], [0, 11], [0, 12], [1, 13], [1, 14]].map(([a, b]) => [a, b, Math.hypot(REST[a][0] - REST[b][0], REST[a][1] - REST[b][1], REST[a][2] - REST[b][2])]);
+  const FROM = [[2, [0, 0, 0]], [1, [0, 0, 0]], [0, [0, 0, 0]], [3, [0, -.225, 0]], [4, [0, -.2, 0]], [5, [0, -.225, 0]], [6, [0, -.2, 0]], [7, [0, -.3, 0]], [8, [0, -.3, 0]], [9, [0, -.3, 0]], [10, [0, -.3, 0]], [1, [SX, SY, -.01]], [1, [-SX, SY, -.01]], [0, [HX, HY, 0]], [0, [-HX, HY, 0]]].map(f => [f[0], V(...f[1])]); return { CONS, FROM }; });
   const LIM = [[0, 2, .82], [11, 4, .34], [12, 6, .34], [13, 8, .5], [14, 10, .5], [4, 2, .3], [6, 2, .3], [7, 9, .2], [8, 10, .2], [7, 1, .62], [9, 1, .62], [3, 2, .4], [5, 2, .4], [4, 0, .32], [6, 0, .32]];
   const RAD = [.17, .19, .17, .08, .07, .08, .07, .1, .1, .1, .1, .12, .12, .14, .14];
   // which part ends define which joint: [part, local offset]
-  const FROM = [[2, [0, 0, 0]], [1, [0, 0, 0]], [0, [0, 0, 0]], [3, [0, -.225, 0]], [4, [0, -.2, 0]], [5, [0, -.225, 0]], [6, [0, -.2, 0]], [7, [0, -.3, 0]], [8, [0, -.3, 0]], [9, [0, -.3, 0]], [10, [0, -.3, 0]], [1, [SX, SY, -.01]], [1, [-SX, SY, -.01]], [0, [HX, HY, 0]], [0, [-HX, HY, 0]]].map(f => [f[0], V(...f[1])]);
   class Rag {
     constructor(a, vx, vy, vz, spin = 1) {
-      this.p = []; this.o = []; this.t = 0; this.calm = 0; const s = spin * .02;
-      FROM.forEach(([i, l], k) => { const p = V().copy(l).applyQuaternion(a.wq[i]).add(a.wp[i]); if (p.y > -.3 && p.y < RAD[k]) p.y = RAD[k]; this.p.push(p); const top = p.y - a.pos.y - 1.3; this.o.push(V(p.x - vx / 60 - (vx * .004 * top) - G.rand(-s, s), p.y - vy / 60 - G.rand(-s, s), p.z - vz / 60 - (vz * .004 * top) - G.rand(-s, s))); });
+      this.p = []; this.o = []; this.t = 0; this.calm = 0; const s = spin * .02; this.k = RIG[a.blk ? 1 : 0];
+      this.k.FROM.forEach(([i, l], k) => { const p = V().copy(l).applyQuaternion(a.wq[i]).add(a.wp[i]); if (p.y > -.3 && p.y < RAD[k]) p.y = RAD[k]; this.p.push(p); const top = p.y - a.pos.y - 1.3; this.o.push(V(p.x - vx / 60 - (vx * .004 * top) - G.rand(-s, s), p.y - vy / 60 - G.rand(-s, s), p.z - vz / 60 - (vz * .004 * top) - G.rand(-s, s))); });
       this.acc = 0;
     }
     push(x, y, z, k) { const s = 1 / 60; this.p.forEach((p, i) => { if (k === undefined || i === k) { this.o[i].x -= x * s; this.o[i].y -= y * s; this.o[i].z -= z * s; } }); }
@@ -113,7 +126,7 @@
         const hb = a.heldBy && G.actors.get(a.heldBy); if (hb) { const s = Math.sin(hb.yaw), c = Math.cos(hb.yaw); a1.set(hb.pos.x + s * 1.05, hb.pos.y + 1.9, hb.pos.z + c * 1.05); P[1].lerp(a1, .5); O[1].lerp(P[1], .35); }
         if (!a.sim && a.net) { const d = a1.subVectors(a.net.p, P[2]); d.y += .4; if (d.length() > 5) { P.forEach(p => p.add(d)); O.forEach(p => p.add(d)); } else { d.multiplyScalar(.04); P[1].add(d); P[2].add(d); } }
         for (let n = 0; n < 7; n++) {
-          for (const [i, j, r] of CONS) { const p = P[i], q = P[j], x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d = Math.hypot(x, y, z) || .001, k = (d - r) / d * .5; p.x += x * k; p.y += y * k; p.z += z * k; q.x -= x * k; q.y -= y * k; q.z -= z * k; }
+          for (const [i, j, r] of this.k.CONS) { const p = P[i], q = P[j], x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d = Math.hypot(x, y, z) || .001, k = (d - r) / d * .5; p.x += x * k; p.y += y * k; p.z += z * k; q.x -= x * k; q.y -= y * k; q.z -= z * k; }
           for (const [i, j, r] of LIM) { const p = P[i], q = P[j], x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d = Math.hypot(x, y, z) || .001; if (d < r) { const k = (d - r) / d * .5; p.x += x * k; p.y += y * k; p.z += z * k; q.x -= x * k; q.y -= y * k; q.z -= z * k; } }
           if (n % 3 === 2 || n === 6) for (let i = 0; i < 15; i++) { const vy = P[i].y - O[i].y; if (W.pushPoint(P[i], O[i], RAD[i]) && vy < -.13 && i < 3 && this.t - (this.th || 0) > .25) { this.th = this.t; G.snd.play('land', P[i], Math.min(1, -vy * 3)); G.fx.dust(P[i], 5, .5); } }
         }
@@ -178,10 +191,10 @@
   // bends an arm (first part i) so that the fist lands on T
   const FL = FA + .09, s1 = V(), el = V(), pole = V(), basis = (q, by, bx) => q.setFromRotationMatrix(m4.makeBasis(bx, by, bz.crossVectors(bx, by)));
   const reachFor = (a, i, T, k, px, py, pz) => {
-    const P = PARTS[i], wq = a.wq, wp = a.wp; s1.copy(P.jv).applyQuaternion(wq[1]).add(wp[1]); b1.subVectors(T, s1); let d = b1.length(); const L = clamp(d, .3, UA + FL - .015); b1.divideScalar(d || 1); const c = (UA * UA + L * L - FL * FL) / (2 * UA * L), h = UA * Math.sqrt(Math.max(0, 1 - c * c));
+    const P = a.J[i], wq = a.wq, wp = a.wp; s1.copy(P.jv).applyQuaternion(wq[1]).add(wp[1]); b1.subVectors(T, s1); let d = b1.length(); const L = clamp(d, .3, UA + FL - .015); b1.divideScalar(d || 1); const c = (UA * UA + L * L - FL * FL) / (2 * UA * L), h = UA * Math.sqrt(Math.max(0, 1 - c * c));
     pole.set(px, py, pz).applyQuaternion(q3.setFromAxisAngle(YA, a.yaw + (a.spin || 0))); pole.addScaledVector(b1, -pole.dot(b1)).normalize(); el.copy(s1).addScaledVector(b1, UA * c).addScaledVector(pole, h); b2.copy(s1).addScaledVector(b1, L);
     by.subVectors(s1, el).normalize(); bx.crossVectors(by, b3.copy(pole).negate()).normalize(); basis(q4, by, bx); by.subVectors(el, b2).normalize(); basis(q5, by, bx); if (k < 1) { wq[i].slerp(q4, k); wq[i + 1].slerp(q5, k); } else { wq[i].copy(q4); wq[i + 1].copy(q5); }
-    wp[i].copy(P.ov).applyQuaternion(wq[i]).add(s1); b1.set(0, -.225, 0).applyQuaternion(wq[i]).add(wp[i]); wp[i + 1].copy(PARTS[i + 1].ov).applyQuaternion(wq[i + 1]).add(b1);
+    wp[i].copy(P.ov).applyQuaternion(wq[i]).add(s1); b1.set(0, -.225, 0).applyQuaternion(wq[i]).add(wp[i]); wp[i + 1].copy(a.J[i + 1].ov).applyQuaternion(wq[i + 1]).add(b1);
   };
   const isGun = w => w.cls !== 'Melee' && w.hold !== 'throw';
 
@@ -199,8 +212,8 @@
     }
     free() { G.actors.delete(this.id); G.R.scene.remove(this.tag, this.held); this.tag.material.map.dispose(); this.tag.material.dispose(); for (const h of this.hats) G.R.scene.remove(h.m); this.gone = 1; }
     dress() {
-      for (const h of this.hats) G.R.scene.remove(h.m); this.hats = []; this.col.set(this.color); this.faceD = A.face(this.look, this.name);
-      for (const s of ['head', 'face', 'neck', 'back']) { const l = this.look[s]; if (!l || !G.HATS[l[0]]) continue; const m = new THREE.Mesh(A.hatGeo(l[0], l[1] ?? G.HATS[l[0]].color), G.R.prop); m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; G.R.scene.add(m); this.hats.push({ m, part: s === 'back' || s === 'neck' ? 1 : 2, f: A.fit(l[0], s) }); } this.tagHp = -1;
+      for (const h of this.hats) G.R.scene.remove(h.m); this.hats = []; this.col.set(this.color); this.faceD = A.face(this.look, this.name); this.blk = !this.look.body; this.J = this.blk ? PB : PARTS; if (this.rag) this.rag.k = RIG[this.blk ? 1 : 0];
+      for (const s of ['head', 'face', 'neck', 'back']) { const l = this.look[s]; if (!l || !G.HATS[l[0]]) continue; const m = new THREE.Mesh(A.hatGeo(l[0], l[1] ?? G.HATS[l[0]].color, this.blk), G.R.prop); m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; G.R.scene.add(m); this.hats.push({ m, part: this.blk ? (s === 'back' ? 1 : 2) : s === 'back' || s === 'neck' ? 1 : 2, f: this.blk ? A.bfit(s) : A.fit(l[0], s) }); } this.tagHp = -1;
     }
     get weapon() { return this.sim ? (this.inv[this.sel] ? G.W[this.inv[this.sel].id] : null) : G.WEAPONS[this.wid] || null; }
     get busy() { return this.dead || !!this.rag || this.fx.freeze > G.time || (this.fx.shock > G.time); }
@@ -306,7 +319,7 @@
     strideSound(s, h) { const k = s > 0; if (k !== this.foot) { this.foot = k; if (h > 3.4) { G.snd.play('step', this.pos, this.stance ? .12 : h > 7 ? .55 : .35); if (h > 6.5 && this.pos.y < .1) G.fx.dust(this.pos, 2, .3); } } }
     fk() {
       this.wq[0].setFromEuler(e1.set(this.lean, this.yaw + (this.spin || 0), this.roll, 'YXZ')); this.wp[0].set(this.pos.x, this.pos.y + this.py + (this.bob || 0) + clamp(this.stepY || 0, -.5, .5), this.pos.z);
-      for (let i = 1; i < 11; i++) { const p = PARTS[i], a = i * 3; this.wq[i].copy(this.wq[p.p]).multiply(q1.setFromEuler(e1.set(this.ang[a], this.ang[a + 1], this.ang[a + 2], 'XYZ'))); this.wp[i].copy(p.jv).applyQuaternion(this.wq[p.p]).add(this.wp[p.p]).add(a1.copy(p.ov).applyQuaternion(this.wq[i])); }
+      for (let i = 1; i < 11; i++) { const p = this.J[i], a = i * 3; this.wq[i].copy(this.wq[p.p]).multiply(q1.setFromEuler(e1.set(this.ang[a], this.ang[a + 1], this.ang[a + 2], 'XYZ'))); this.wp[i].copy(p.jv).applyQuaternion(this.wq[p.p]).add(this.wp[p.p]).add(a1.copy(p.ov).applyQuaternion(this.wq[i])); }
     }
     // puts the weapon in the hands and the hands on the weapon
     hold(dt) {
@@ -335,8 +348,8 @@
       const t = G.time, inv = this.cloak > t, mine = this === G.me, c = col.copy(this.col), w0 = this.weapon; let ti = null; if (this.fx.freeze > t) { c.lerp(ICE, .6); ti = dark.set(0x2a5f80).multiplyScalar(.5); } else if (this.fx.slow > t) c.lerp(ICE, .35); if (this.fx.burn > t) { c.lerp(CHAR, .35 + sin(t * 20) * .15); ti = dark.set(0xff5a10).multiplyScalar(.18 + sin(t * 20) * .08); } if (this.fx.poison > t) { c.lerp(TOX, .35); ti = dark.set(0x4f9010).multiplyScalar(.15); } if (this.hitT > t) ti = dark.set(0xff3a20).multiplyScalar((this.hitT - t) * 2.2);
       if ((!inv || mine) && used < MAXA) {
         const row = used++, gr = !w0 && this.swing > 0 ? 1 : w0 && !this.emote && !this.rag ? 1 : this.holding ? .6 : h01(this.vel) * .35, d = G.cam.position.distanceToSquared(this.pos), hi = first || d < (G.R.q > 1 ? 130 : G.R.q ? 80 : 30), bl = this.dead || this.fx.sleep > t ? 1 : t % 3.4 < .13 + this.blink * .02 ? 1 : 0;
-        this.grip[1] = lerp(this.grip[1], gr, .3); this.grip[0] = lerp(this.grip[0], w0 && w0.hold === 'two' ? gr * .85 : this.holding ? .6 : h01(this.vel) * .35, .3); q2.setFromAxisAngle(YA, this.yaw + (this.spin || 0)); putBody(row, this.wp, this.wq, this.grip, this.rag ? null : this.rigid ? (this.stance === 2 ? 0 : null) : this.feet, q2, this.faceD, c, bl, [first ? 1 : 0, inv ? 1 : 0], ti, this.rag ? null : this.handQ);
-        const q = hi ? 'hi' : 'lo'; addRow(q, 'body', row); if (!inv && !first && this.faceD.cut !== 'bald') addRow(q, A.under(this), row);
+        this.grip[1] = lerp(this.grip[1], gr, .3); this.grip[0] = lerp(this.grip[0], w0 && w0.hold === 'two' ? gr * .85 : this.holding ? .6 : h01(this.vel) * .35, .3); q2.setFromAxisAngle(YA, this.yaw + (this.spin || 0)); putBody(row, this.wp, this.wq, this.grip, this.rag ? null : this.rigid ? (this.stance === 2 ? 0 : null) : this.feet, q2, this.faceD, c, bl, [first ? 1 : 0, inv ? 1 : 0], ti, this.rag ? null : this.handQ, this.blk);
+        const q = hi ? 'hi' : 'lo'; if (this.blk) addRow('hi', 'block', row); else if (addRow(q, 'body', row), !inv && !first && this.faceD.cut !== 'bald') addRow(q, A.under(this), row);
       }
       for (const h of this.hats) { h.m.visible = !inv && !first; h.m.matrix.compose(a1.copy(h.f.o).applyQuaternion(this.wq[h.part]).add(this.wp[h.part]), this.wq[h.part], h.f.s); h.m.matrixWorldNeedsUpdate = true; }
       ribbon(this, t); const w = this.weapon, H = this.held; H.visible = !!w && !inv && !this.dead && !(this.holding) && !(this.emote) && !(w.hold === 'throw' && this.cd[0] > t + .15 && w.arch.k !== 'medkit'); if (H.visible) {
@@ -355,14 +368,15 @@
   // how the hats (drawn for another head) sit on this one: size and place relative to the head or chest
   const FIT = { head: [.68, .68, .8, 0, -.03, -.03], face: [.56, .6, .66, 0, -.012, .0], neck: [.62, .62, .66, 0, .47, -.02], back: [1.05, 1.05, 1.05, 0, .02, 0],
     knight: [.68, .86, .8, 0, .01, -.02], robot: [.68, .9, .8, 0, .01, -.02], astro: [.8, .85, .9, 0, .02, -.02], party: [.75, .75, .75, 0, .02, -.03], horns: [.62, .7, .7, 0, .015, -.02], traffic: [.75, .7, .8, 0, .015, -.03], ushanka: [.64, .72, .78, 0, -.03, -.03], mohawk: [.7, .75, .85, 0, -.05, -.02], scarf: [.78, .95, .88, 0, .49, -.01], chain: [.85, .9, .95, 0, .49, -.02], bowtie: [.7, .7, .66, 0, .4, .035], bandana: [.6, .62, .7, 0, -.01, -.005], beard: [.56, .6, .66, 0, -.022, .0] }, HIDE = { mohawk: 'bald', knight: 'bald', astro: 'bald', robot: 'bald' };
+  const BHS = V(1.44, 1.44, 1.44), BBS = V(1.29, 1.26, 1.31), HO = V(0, .05, 0), ZO = V(); A.bfit = s => ({ s: s === 'back' ? BBS : BHS, o: s === 'back' ? ZO : HO });
   A.FIT = FIT; A.fit = (k, s) => { const f = FIT[k] || FIT[s]; return { s: V(f[0], f[1], f[2]), o: V(f[3], f[4], f[5]) }; };
   // big hair does not fit under a hat
   A.under = a => { const h = a.look.head?.[0], c = a.faceD.cut; return HIDE[h] || (h && !['halo', 'horns', 'bunny', 'headset', 'flower'].includes(h) && c === 'curly' ? 'short' : c); };
   // a still person for the menu: uses the spare last row
   A.statue = (color, look) => {
-    const g = new THREE.Group(), id = new THREE.Quaternion(), P = [V(0, 1.4, 0)], Q = PARTS.map((p, i) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...({ 3: [.05, 0, .14], 4: [-.3, 0, 0], 5: [.05, 0, -.14], 6: [-.3, 0, 0], 7: [-.03, 0, .06], 8: [.05, 0, 0], 9: [-.03, 0, -.06], 10: [.05, 0, 0] }[i] || [0, 0, 0])))); const W2 = []; PARTS.forEach((p, i) => { if (!i) { W2[0] = id; return; } W2[i] = W2[p.p].clone().multiply(Q[i]); P[i] = p.jv.clone().applyQuaternion(W2[p.p]).add(P[p.p]).add(p.ov.clone().applyQuaternion(W2[i])); });
-    const f = A.face(look, G.game?.profile?.name), a = { look, faceD: f }; putBody(ROWS - 1, P, W2, [0, 0], [0, 0], id, f, new THREE.Color(color), 0, [0, 0], null); const box = new THREE.Box3(V(-.5, 0, -.3), V(.5, 2.62, .3));
-    for (const k of ['body', A.under(a)]) { const l = lay.find(l => l.q === 'hi' && l.k === k); if (!l) continue; const h = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'normal', 'aB', 'aK']) h.setAttribute(n, l.g.attributes[n]); h.setIndex(l.g.index); h.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array([ROWS - 1]), 1)); h.instanceCount = 1; h.boundingBox = box; h.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.add(new THREE.Mesh(h, mat)); }
-    for (const s in look) { const l = look[s]; if (!Array.isArray(l) || !G.HATS[l[0]]) continue; const m = new THREE.Mesh(M.build(G.HATS[l[0]].parts, l[1] ?? G.HATS[l[0]].color), G.R.prop), i = s === 'back' || s === 'neck' ? 1 : 2, t = A.fit(l[0], s); m.position.copy(P[i]).add(t.o); m.scale.copy(t.s); g.add(m); } return g;
+    const g = new THREE.Group(), id = new THREE.Quaternion(), blk = !look.body, J = blk ? PB : PARTS, P = [V(0, 1.4, 0)], Q = J.map((p, i) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...({ 3: [.05, 0, .14], 4: [-.3, 0, 0], 5: [.05, 0, -.14], 6: [-.3, 0, 0], 7: [-.03, 0, .06], 8: [.05, 0, 0], 9: [-.03, 0, -.06], 10: [.05, 0, 0] }[i] || [0, 0, 0])))); const W2 = []; J.forEach((p, i) => { if (!i) { W2[0] = id; return; } W2[i] = W2[p.p].clone().multiply(Q[i]); P[i] = p.jv.clone().applyQuaternion(W2[p.p]).add(P[p.p]).add(p.ov.clone().applyQuaternion(W2[i])); });
+    const f = A.face(look, G.game?.profile?.name), a = { look, faceD: f }; putBody(ROWS - 1, P, W2, [0, 0], [0, 0], id, f, new THREE.Color(color), 0, [0, 0], null, null, blk); const box = new THREE.Box3(V(-.5, 0, -.3), V(.5, 2.62, .3));
+    for (const k of blk ? ['block'] : ['body', A.under(a)]) { const l = lay.find(l => l.q === 'hi' && l.k === k); if (!l) continue; const h = new THREE.InstancedBufferGeometry(); for (const n of ['position', 'normal', 'aB', 'aK']) h.setAttribute(n, l.g.attributes[n]); h.setIndex(l.g.index); h.setAttribute('iRow', new THREE.InstancedBufferAttribute(new Float32Array([ROWS - 1]), 1)); h.instanceCount = 1; h.boundingBox = box; h.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.add(new THREE.Mesh(h, mat)); }
+    for (const s in look) { const l = look[s]; if (!Array.isArray(l) || !G.HATS[l[0]]) continue; const m = new THREE.Mesh(M.build(blk && G.HATS[l[0]].bparts || G.HATS[l[0]].parts, l[1] ?? G.HATS[l[0]].color), G.R.prop), i = blk ? (s === 'back' ? 1 : 2) : s === 'back' || s === 'neck' ? 1 : 2, t = blk ? A.bfit(s) : A.fit(l[0], s); m.position.copy(P[i]).add(t.o); m.scale.copy(t.s); g.add(m); } return g;
   };
 })();

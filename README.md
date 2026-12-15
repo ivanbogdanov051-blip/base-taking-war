@@ -44,6 +44,6 @@ Phones and tablets get on-screen controls.
 
 `js/catalog.js` holds every weapon, material, trap, house, upgrade and hat, so that is the place to change prices and add things. The character is in `js/actor.js`, the look of the world in `js/render.js` and `js/fx.js`, and the multiplayer part in `js/net.js` and `js/game.js`. Weather is in `js/weather.js`.
 
-`js/body.js` is the finished character shape and is generated. To change the body or hair, edit `tools/make-body.mjs` and run `node tools/make-body.mjs`.
+Characters are blocky by default; under Looks anyone can switch to the human body. The blocks are listed in `BOX` in `js/actor.js`. `js/body.js` is the human shape and is generated: to change it, edit `tools/make-body.mjs` and run `node tools/make-body.mjs`.
 
 One player's browser runs the world for the others. When that player leaves, another one takes over after about ten seconds. There is no server checking for cheats.
