@@ -15,7 +15,7 @@
     #endif\n` + SC.lights_fragment_end;
 
   // ---------- procedural texture layers: R shade, G/B normal, A roughness ----------
-  const LAY = M.LAYERS = ['plain', 'planks', 'brick', 'concrete', 'stone', 'metal', 'corrugated', 'tiles', 'marble', 'thatch', 'logs', 'hex', 'cobble', 'leaf', 'circuit', 'asphalt', 'dirt', 'fabric', 'tread', 'crystal'];
+  const LAY = M.LAYERS = ['plain', 'planks', 'brick', 'concrete', 'stone', 'metal', 'corrugated', 'tiles', 'marble', 'thatch', 'logs', 'hex', 'cobble', 'leaf', 'circuit', 'asphalt', 'dirt', 'fabric', 'tread', 'crystal', 'slats', 'knit', 'bubbles', 'spots', 'scales', 'honey', 'stripes', 'bones', 'checker'];
   M.layer = n => Math.max(0, LAY.indexOf(n));
   const N = 64, grid = (() => { const r = G.rng(77), a = new Float32Array(N * N); for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
   const vn = (x, y, w) => { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), g = (a, b) => grid[(((b % w) + w) % w) * N + ((a % w) + w) % w]; return (g(xi, yi) * (1 - s) + g(xi + 1, yi) * s) * (1 - t) + (g(xi, yi + 1) * (1 - s) + g(xi + 1, yi + 1) * s) * t; };
@@ -46,7 +46,16 @@
     dirt: (u, v) => { const n = fbm(u, v, 5), p = voro(u, v, 12); return [n * .9 + (p[2] > .8 ? sm(.35, .1, p[0]) * .5 : 0), .32 + n * .26, .95]; },
     fabric: (u, v) => { const a = Math.sin(u * Math.PI * 64) * Math.sin(v * Math.PI * 64); return [a * .25 + .25, .44 + a * .06 + fbm(u, v, 4) * .08, .95]; },
     tread: (u, v) => { const x = u * 8, y = v * 8, o = (Math.floor(x) + Math.floor(y)) % 2, a = x % 1 - .5, b = y % 1 - .5, e = sm(.14, .07, Math.abs(o ? a + b : a - b)) * sm(.5, .4, Math.abs(o ? a - b : a + b)); return [e * .7, .42 + e * .14, .32]; },
-    crystal: (u, v) => { const [, e, t] = voro(u, v, 6); return [t * .9 + e * .5, .32 + t * .3 + sm(.05, 0, e) * .2, .1]; }
+    crystal: (u, v) => { const [, e, t] = voro(u, v, 6); return [t * .9 + e * .5, .32 + t * .3 + sm(.05, 0, e) * .2, .1]; },
+    slats: (u, v) => { const x = u * 16, f = x - Math.floor(x), e = bev(f, .14), n = vn(u * 4, v * 32, 32); return [e * .9, (.34 + tone(Math.floor(x), 5) * .14 + n * .1) * (.45 + .55 * e), .6]; },
+    knit: (u, v) => { const x = u * 12, y = v * 12, o = (Math.floor(x) + Math.floor(y)) % 2, f = (o ? x : y) % 1, g = (o ? y : x) % 1, h = Math.sin(f * Math.PI) * .7 + .3 * Math.sin(g * Math.PI); return [h * 1.3, .2 + h * .34, .9]; },
+    bubbles: (u, v) => { const [a, , t] = voro(u, v, 9), k = sm(.18 + t * .2, .1 + t * .2, a); return [1 - k * 1.1, (.5 + fbm(u, v, 8) * .1) * (1 - k * .55), .7]; },
+    spots: (u, v) => { const [a, , t] = voro(u, v, 6), k = sm(.26 + t * .14, .22 + t * .14, a); return [k * .35 + fbm(u, v, 8) * .2, .32 + k * (.2 + t * .25) + fbm(u, v, 6) * .08, .7]; },
+    scales: (u, v) => { const y = v * 10, r = Math.floor(y), x = u * 8 + (r % 2 ? .5 : 0), f = x - Math.floor(x) - .5, g = y - r, d = Math.hypot(f, g * .9), e = sm(.62, .5, d); return [e * (1 - g * .5) * 1.2, (.3 + tone(Math.floor(x) % 8, r) * .16) * (.5 + .6 * e) + g * .05, .45]; },
+    honey: (u, v) => { const w = x => ((x % 1) + 1) % 1 - .5, x = u * 8, y = v * 4.0 * 1.0, q = (a, b) => Math.max(Math.abs(a), Math.abs(a) * .5 + Math.abs(b) * .87 * 1.15), a = q(w(x), w(y) * 1.7), b = q(w(x + .5), w(y + .5) * 1.7), e = sm(.5, .4, Math.min(a, b)); return [(1 - e) * 1.1, .26 + (1 - e) * .34 + e * Math.min(a, b) * .12, .35]; },
+    stripes: (u, v) => { const f = ((u + v) * 5) % 1, k = sm(.46, .5, f) * sm(1, .96, f); return [k * .12, .26 + k * .42, .5]; },
+    bones: (u, v) => { const y = v * 7, r = Math.floor(y), f = y - r - .5, x = (u * 2 + r * .37) % 1, end = Math.min(x, 1 - x), w = .22 + sm(.16, .04, end) * .2, e = sm(w + .05, w - .06, Math.abs(f)) * sm(.0, .02, end); return [e * 1.4, .14 + e * .42 + fbm(u, v, 8) * .06, .75]; },
+    checker: (u, v) => { const x = u * 10, y = v * 10, o = (Math.floor(x) + Math.floor(y)) % 2, e = Math.min(bev(x % 1, .07), bev(y % 1, .07)), t = tone(Math.floor(x), Math.floor(y)); return [e * .6, (.3 + o * .16 + t * .12) * (.35 + .65 * e), .25 + t * .3]; }
   };
   M.makeTextures = size => {
     const n = LAY.length, D = new Uint8Array(size * size * 4 * n), H = new Float32Array(size * size), k = size / 64 * .32;

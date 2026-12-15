@@ -216,7 +216,7 @@
       for (const s of ['head', 'face', 'neck', 'back']) { const l = this.look[s]; if (!l || !G.HATS[l[0]]) continue; const m = new THREE.Mesh(A.hatGeo(l[0], l[1] ?? G.HATS[l[0]].color, this.blk), G.R.prop); m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; G.R.scene.add(m); this.hats.push({ m, part: this.blk ? (s === 'back' ? 1 : 2) : s === 'back' || s === 'neck' ? 1 : 2, f: this.blk ? A.bfit(s) : A.fit(l[0], s) }); } this.tagHp = -1;
     }
     get weapon() { return this.sim ? (this.inv[this.sel] ? G.W[this.inv[this.sel].id] : null) : G.WEAPONS[this.wid] || null; }
-    get busy() { return this.dead || !!this.rag || this.fx.freeze > G.time || (this.fx.shock > G.time); }
+    get busy() { return this.dead || !!this.rag || this.fx.freeze > G.time || this.fx.shock > G.time || this.danceT > G.time; }
     center(out = V()) { return this.rag ? out.copy(this.rag.p[1]) : out.set(this.pos.x, this.pos.y + this.h * .62, this.pos.z); }
     headPos(out = V()) { return out.copy(this.wp[2]); }
     eye(out = V()) { return out.set(this.pos.x, this.pos.y + (this.stance === 2 ? .48 : this.stance === 1 ? 1.5 : 2.28), this.pos.z); }
@@ -228,10 +228,11 @@
     hurt(o) {
       if (this.dead || !this.sim) return 0; const t = G.time; if (this.prot > t) return 0; let d = o.d || 0; const k = o.k;
       if (this.bubble > t || (this.parry > t && o.shot)) { G.fx.impact(this.center(a1), null, 'metal'); G.snd.play('metal', this.pos); return 0; }
+      const x = o.x && typeof o.x === 'object' ? o.x : null; if (x) d = d * (1 + clamp(+x.ex || 0, 0, 5) * (1 - clamp(this.hp / this.maxHp, 0, 1))) + this.maxHp * clamp(+x.pct || 0, 0, .3);
       d *= .94 ** (this.up.armor || 0) * (1 - (this.homeU()?.turf || 0) * .04); if (this.bot && o.by && G.actors.get(o.by)?.bot) d *= .5; this.hp -= d; if (d > .5) { this.hitT = t + .22; this.lastHurt = t; this.lastBy = o.by || this.lastBy; this.lastByT = o.by ? t : this.lastByT; }
       if (this === G.me && d > 0) { G.R.hurt(clamp(d / 45, .12, .7)); G.fx.shake = Math.min(1, G.fx.shake + clamp(d / 70, .04, .5)); if (d > 4) G.snd.play('hurt', null, .6); G.ui?.hurtFrom(o.by); }
       if (d > 2) { G.fx.ouch(this.center(a1), this.col.getHex(), clamp(d / 3, 4, 16)); this.av[1 * 3] += G.rand(-5, 5); this.av[2 * 3] -= 7; this.av[2 * 3 + 2] += G.rand(-6, 6); }
-      for (const f of o.fx || []) this.addFx(f);
+      for (const f of o.fx || []) this.addFx(f); if (x && this.hp > 0) G.combat.extra(this, x);
       const kl = k ? Math.hypot(k[0], k[1], k[2]) : 0; if (this.hp <= 0) { this.die(o, k); return d; }
       if (o.rag || kl > 14) { if (this.rag) this.rag.push(k ? k[0] : 0, k ? k[1] : 0, k ? k[2] : 0); else if (!(this.im.rag > t)) this.ragdoll(o.rag || .9 + kl * .02, k); else if (k) this.vel.add(a1.set(k[0], k[1], k[2])); }
       else if (k) { if (this.rag) this.rag.push(k[0], k[1], k[2]); else { this.vel.x += k[0]; this.vel.y = Math.max(this.vel.y, k[1]); this.vel.z += k[2]; if (k[1] > 2) this.jumped = .2; } } return d;
@@ -243,7 +244,7 @@
     ragdoll(sec, k) { if (this.dead && this.rag) return; if (!this.rag) { this.ragT = 0; this.rag = new Rag(this, this.vel.x + (k ? k[0] : 0), this.vel.y + (k ? k[1] : 0), this.vel.z + (k ? k[2] : 0)); this.emote = null; if (this.holding) G.combat.letGo(this, false); } this.ragT = Math.max(this.ragT || 0, G.time + sec); }
     getUp() { const p = this.rag.p[2]; for (let i = 0; i < 11; i++) { this.op[i].copy(this.wp[i]); this.oq[i].copy(this.wq[i]); } this.pos.set(p.x, W.floorUnder(p.x, p.y + .25, p.z), p.z); if (p.y - this.pos.y > 1) this.pos.y = p.y - .7; this.rag = null; this.blend = 1; this.vel.set(0, 0, 0); this.ground = true; this.im.rag = G.time + .7; this.ang.fill(0); this.av.fill(0); this.heldBy = null; }
     die(o, k) { this.hp = 0; this.dead = true; this.deadAt = G.time; this.fx = {}; this.heldBy = null; this.ragdoll(99, k ? k.map(v => v * 1.15) : [0, 2, 0]); if (o && !o.by && this.lastByT > G.time - 8) o = { ...o, by: this.lastBy }; G.snd.play('die', this.pos); G.fx.pop(this.center(a1), this.col.getHex()); G.game.onDeath(this, o || {}); }
-    revive(x, y, z) { this.dead = false; this.rag = null; this.ragT = 0; this.heldBy = null; this.haste = 0; this.blend = 0; this.hp = this.maxHp = 100 + (this.up.hp || 0) * 20; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.fx = {}; this.stance = 0; this.h = TALL[0]; this.tele = G.time; G.fx.tele(this.pos, this.col.getHex()); G.snd.play('teleport', this.pos, .6); this.pose(.016); }
+    revive(x, y, z) { this.dead = false; this.rag = null; this.ragT = 0; this.heldBy = null; this.haste = this.holdT = this.danceT = 0; this.blend = 0; this.hp = this.maxHp = 100 + (this.up.hp || 0) * 20; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.fx = {}; this.stance = 0; this.h = TALL[0]; this.tele = G.time; G.fx.tele(this.pos, this.col.getHex()); G.snd.play('teleport', this.pos, .6); this.pose(.016); }
     warp(x, y, z) { G.fx.tele(this.pos, this.col.getHex()); this.rag = null; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.stepY = 0; this.tele = G.time; G.fx.tele(this.pos, this.col.getHex()); G.snd.play('teleport', this.pos); }
 
     // ---------- movement. I: { x, z: wish direction in the world, jump, sprint, stance } ----------
@@ -253,7 +254,8 @@
       if (!this.dead && this.hp < this.maxHp && t - this.lastHurt > 5 && !(f.poison > t)) this.hp = Math.min(this.maxHp, this.hp + (2 + (this.up.regen || 0) * 1.6 + (this.homeU()?.heal || 0) * 2) * dt);
       if (this.dead && !this.rag) return;
       if (this.rag) { this.rag.step(dt, this); const p = this.rag.p[2]; this.pos.set(p.x, p.y - .3, p.z); this.ground = false; if (I.jump && !this.dead && !this.heldBy && !(f.sleep > t) && this.rag.t > .8) this.ragT = Math.min(this.ragT, t - .01); if (!this.dead && !this.heldBy && t > this.ragT && (this.rag.calm > .15 || t > this.ragT + 1.5)) this.getUp(); return; }
-      const lock = f.freeze > t || f.shock > t || this.hold > t, st = lock ? this.stance : I.stance || 0;
+      const lock = f.freeze > t || f.shock > t || this.holdT > t || this.danceT > t, st = lock ? this.stance : I.stance || 0;
+      if (this.danceT > t) this.emote = this.danceK;
       // standing up needs room above the head
       if (st !== this.stance) { const H = TALL; if (st > this.stance || W.headroom(this, H[st])) { this.stance = st; } else if (this.stance === 2 && st === 0 && W.headroom(this, TALL[1])) this.stance = 1; } this.h = lerp(this.h, TALL[this.stance], Math.min(1, dt * 14)); if (this.stance === 2) this.h = Math.min(this.h, .7);
       const w = this.weapon, sl = w && this.firing > t ? w.atk[0].slow || 1 : 1; let mx = I.x || 0, mz = I.z || 0; if (f.dizzy > t) { mx = -mx; mz = -mz; } if (lock) mx = mz = 0;
