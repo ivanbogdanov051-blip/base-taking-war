@@ -15,7 +15,10 @@
   W.plotOf = id => W.plots.find(p => p.owner === id);
   W.count = pl => { let n = 0; for (const p of W.pieces.values()) if (p.o === pl.i && !p.t.core) n++; return n; };
   W.cap = u => 140 + (u.size || 0) * 45;
-  W.maxHp = p => p.t.hp * (p.o >= 0 ? 1 + (W.plots[p.o].u.wall || 0) * .25 : 1);
+  W.maxHp = p => p.t.hp * (p.o >= 0 ? 1 + (W.plots[p.o].u.wall || 0) * .25 + (p.t.core ? (W.plots[p.o].u.core || 0) * .4 : 0) : 1);
+  // defences are off for a while after a base was taken
+  W.down = pl => pl.taken - 60 - (pl.u?.power || 0) * 12 > G.now();
+  W.storeCap = p => Math.round(p.t.store.cap * (1 + (p.o >= 0 ? W.plots[p.o].u.vault || 0 : 0) * .25)); W.storeSlots = p => p.t.store.slots + (p.o >= 0 ? W.plots[p.o].u.rack || 0 : 0);
   for (const [x, z] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) W.out.push({ i: W.out.length, x, z, owner: null, name: '', color: '#ffffff', by: null, k: 0 });
 
   // ---------- drawing ----------

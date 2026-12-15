@@ -222,11 +222,13 @@
     eye(out = V()) { return out.set(this.pos.x, this.pos.y + (this.stance === 2 ? .48 : this.stance === 1 ? 1.5 : 2.28), this.pos.z); }
 
     // ---------- getting hurt (only called on the machine that simulates this actor) ----------
+    // base upgrades, while standing on your own land
+    homeU() { const p = W.plotAt(this.pos.x, this.pos.z); return p && p.owner === this.id ? p.u : null; }
     // o: d damage, by attacker id, k [x,y,z] push, fx [names], rag seconds, src what did it
     hurt(o) {
       if (this.dead || !this.sim) return 0; const t = G.time; if (this.prot > t) return 0; let d = o.d || 0; const k = o.k;
       if (this.bubble > t || (this.parry > t && o.shot)) { G.fx.impact(this.center(a1), null, 'metal'); G.snd.play('metal', this.pos); return 0; }
-      d *= .94 ** (this.up.armor || 0); if (this.bot && o.by && G.actors.get(o.by)?.bot) d *= .5; this.hp -= d; if (d > .5) { this.hitT = t + .22; this.lastHurt = t; this.lastBy = o.by || this.lastBy; this.lastByT = o.by ? t : this.lastByT; }
+      d *= .94 ** (this.up.armor || 0) * (1 - (this.homeU()?.turf || 0) * .04); if (this.bot && o.by && G.actors.get(o.by)?.bot) d *= .5; this.hp -= d; if (d > .5) { this.hitT = t + .22; this.lastHurt = t; this.lastBy = o.by || this.lastBy; this.lastByT = o.by ? t : this.lastByT; }
       if (this === G.me && d > 0) { G.R.hurt(clamp(d / 45, .12, .7)); G.fx.shake = Math.min(1, G.fx.shake + clamp(d / 70, .04, .5)); if (d > 4) G.snd.play('hurt', null, .6); G.ui?.hurtFrom(o.by); }
       if (d > 2) { G.fx.ouch(this.center(a1), this.col.getHex(), clamp(d / 3, 4, 16)); this.av[1 * 3] += G.rand(-5, 5); this.av[2 * 3] -= 7; this.av[2 * 3 + 2] += G.rand(-6, 6); }
       for (const f of o.fx || []) this.addFx(f);
@@ -248,7 +250,7 @@
     step(dt, I) {
       const t = G.time, f = this.fx, v = this.vel; this.recoil = Math.max(0, this.recoil - dt * 7); this.jumped = Math.max(0, (this.jumped || 0) - dt);
       if (f.burn > t) { this.tick('burn', dt, 6); if (G.weather.rain > .4 && this.pos.y > -.5 && Math.random() < dt * 1.2) f.burn = t; } if (f.poison > t) this.tick('poison', dt, 4.5);
-      if (!this.dead && this.hp < this.maxHp && t - this.lastHurt > 5 && !(f.poison > t)) this.hp = Math.min(this.maxHp, this.hp + (2 + (this.up.regen || 0) * 1.6) * dt);
+      if (!this.dead && this.hp < this.maxHp && t - this.lastHurt > 5 && !(f.poison > t)) this.hp = Math.min(this.maxHp, this.hp + (2 + (this.up.regen || 0) * 1.6 + (this.homeU()?.heal || 0) * 2) * dt);
       if (this.dead && !this.rag) return;
       if (this.rag) { this.rag.step(dt, this); const p = this.rag.p[2]; this.pos.set(p.x, p.y - .3, p.z); this.ground = false; if (!this.dead && !this.heldBy && t > this.ragT && (this.rag.calm > .15 || t > this.ragT + 2)) this.getUp(); return; }
       const lock = f.freeze > t || f.shock > t || this.hold > t, st = lock ? this.stance : I.stance || 0;
