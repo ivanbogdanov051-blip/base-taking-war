@@ -33,6 +33,7 @@ To play with friends on other devices, put this whole folder on any static web h
 | Q, F | roll, kick |
 | G (hold) | grab someone, let go to throw |
 | Left, right click, X | first, second, third attack |
+| Shift with those three | fourth, fifth, sixth attack (many weapons have them) |
 | E, R | use or rob, reload or turn a building |
 | B, P, U, O | build, shop, upgrades, looks and hats |
 | M, Tab, T, H | map, players, chat, emotes |

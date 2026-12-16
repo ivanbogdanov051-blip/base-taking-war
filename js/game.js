@@ -90,7 +90,7 @@
   // things to see and hear from other machines
   Y.show = m => {
     if (!m) return; const a = m.a ? G.actors.get(m.a) : null; switch (m.k) {
-      case 'f': { if (!a || a.sim) return; const w = m.w < 0 ? G.combat.FIST : G.WEAPONS[m.w]; if (w && Array.isArray(m.o) && Array.isArray(m.d) && [...m.o, ...m.d].every(num)) G.combat.exec(a, w, m.i | 0, V(...m.o), V(...m.d).normalize(), m.s | 0, false); break; }
+      case 'f': { if (!a || a.sim) return; const w = m.w < 0 ? G.combat.FIST : G.WEAPONS[m.w]; if (w && Array.isArray(m.o) && Array.isArray(m.d) && [...m.o, ...m.d].every(num)) G.combat.exec(a, w, m.i | 0, V(...m.o), V(...m.d).normalize(), m.s | 0, false, Number.isInteger(m.j) ? m.j : undefined); break; }
       case 'mv': if (a && !a.sim) G.combat.mv(a, m.m); break; case 'arc': { const b = G.actors.get(m.b); if (a && b) { G.fx.arc(a.center(V()), b.center(V()), 0xffe86a, .035, .2); G.snd.play('zap', b.pos, .5); } break; }
       case 'snitch': if (a) G.combat.snitch(a); break; case 'died': died(m); break; case 'chat': if (a) G.ui.said(a, String(m.s).slice(0, 120)); break;
     }
